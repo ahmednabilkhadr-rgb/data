@@ -1,43 +1,74 @@
 import pandas as pd
-from deep_translator import GoogleTranslator
-import os
 
-# =============================
-# 1️⃣ قراءة ملف Excel موجود
-# =============================
-input_excel = "medical_vector_ready.xlsx"
-if not os.path.exists(input_excel):
-    print("❌ الملف غير موجود")
-    exit()
+input_file = "data-main/Healthcare.csv" 
+output_excel = "Healthcare_جاهز_للدكتور.xlsx"
 
-df = pd.read_excel(input_excel)
+# قاموس ترجمة للأمراض والأعراض الشائعة في ملفك
+translate_dict = {
+    'Disease': 'المرض',
+    'Symptoms': 'الأعراض',
+    'Allergy': 'حساسية',
+    'Thyroid Disorder': 'اضطراب الغدة الدرقية',
+    'Influenza': 'إنفلونزا',
+    'Stroke': 'سكتة دماغية',
+    'Heart Disease': 'أمراض القلب',
+    'Food Poisoning': 'تسمم غذائي',
+    'Bronchitis': 'التهاب الشعب الهوائية',
+    'COVID-19': 'كوفيد-19',
+    'Dermatitis': 'التهاب جلدي',
+    'Diabetes': 'السكري',
+    'Arthritis': 'التهاب المفاصل',
+    'Sinusitis': 'التهاب الجيوب الأنفية',
+    'Dementia': 'خرف',
+    'Parkinson\'s': 'باركنسون (الشلل الرعاش)',
+    'Obesity': 'سمنة مفرطة',
+    'fever': 'حمى',
+    'back pain': 'ألم ظهر',
+    'shortness of breath': 'ضيق تنفس',
+    'insomnia': 'أرق',
+    'weight loss': 'فقدان وزن',
+    'sore throat': 'احتقان حلق',
+    'vomiting': 'قيء',
+    'diarrhea': 'إسهال',
+    'blurred vision': 'زغللة عين',
+    'depression': 'اكتئاب',
+    'swelling': 'تورم',
+    'appetite loss': 'فقدان شهية',
+    'nausea': 'غثيان',
+    'dizziness': 'دوار',
+    'fatigue': 'إرهاق',
+    'cough': 'سعال',
+    'anxiety': 'قلق'
+}
 
-# =============================
-# 2️⃣ ترجمة نص كامل لكل صف (أسرع)
-# =============================
 def translate_text(text):
-    if isinstance(text, str) and text.strip():
-        try:
-            return GoogleTranslator(source='en', target='ar').translate(text)
-        except:
-            return text
-    return text
+    if pd.isna(text): return text
+    # بنحول النص لسمول عشان نعرف نترجمه
+    text_lower = str(text).lower()
+    for eng, arb in translate_dict.items():
+        if eng.lower() in text_lower:
+            text_lower = text_lower.replace(eng.lower(), arb)
+    return text_lower
 
-# =============================
-# 3️⃣ الترجمة مع تتبع التقدم
-# =============================
-total_rows = len(df)
-print(f"🔹 بدء الترجمة على {total_rows} صفوف...")
+try:
+    df = pd.read_csv(input_file)
+    
+    # اختيار الأعمدة
+    final_df = df[['Disease', 'Symptoms']].copy()
+    
+    # تطبيق الترجمة على الأعمدة
+    final_df['المرض بالعربي'] = final_df['Disease'].map(lambda x: translate_dict.get(x, x))
+    final_df['الأعراض بالعربي'] = final_df['Symptoms'].apply(translate_text)
+    
+    # إعادة ترتيب الأعمدة لشكل شيك
+    final_df = final_df[['Disease', 'المرض بالعربي', 'Symptoms', 'الأعراض بالعربي']]
+    
+    # حفظ الملف (تأكدي إنه مقفول!)
+    final_df.to_excel(output_excel, index=False)
+    
+    print("-" * 30)
+    print(f"✅ مبروك يا جنة! تم إنشاء الملف المترجم بنجاح.")
+    print("-" * 30)
 
-for i, row in df.iterrows():
-    for col in df.columns:
-        df.at[i, col] = translate_text(row[col])
-    if (i+1) % 10 == 0 or i+1 == total_rows:
-        print(f"✅ ترجمة {i+1}/{total_rows} صفوف")
-
-# =============================
-# 4️⃣ حفظ نسخة Excel مترجمة بالكامل
-# =============================
-output_excel = "medical_vector_ready_ar.xlsx"
-df.to_excel(output_excel, index=False)
-print(f"🎉 تم إنشاء {output_excel} بالعربي بالكامل ✅")
+except Exception as e:
+    print(f"❌ فيه مشكلة: {e}")
